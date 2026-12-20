@@ -1,0 +1,14 @@
+{
+  "name": "reply-desk",
+  "version": "0.1.0",
+  "description": "Grok drafts replies to your customers. You approve every one.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node server.mjs --demo",
+    "test": "node --test"
+  }
+}
