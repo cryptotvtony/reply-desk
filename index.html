@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reply Desk</title>
+<style>
+  body { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; font: 17px/1.55 system-ui, sans-serif; color: #1d2420; background: #fbfaf6; }
+  h1 { margin: 0; font-size: 30px; }
+  label { display: block; margin: 24px 0 6px; font-weight: 600; }
+  textarea { box-sizing: border-box; width: 100%; padding: 12px; font: inherit; color: inherit; background: #fff; border: 1px solid #8b948e; border-radius: 8px; }
+  button { margin-top: 10px; padding: 10px 18px; font: inherit; font-weight: 600; color: #fff; background: #14613f; border: 0; border-radius: 8px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  article { margin-top: 28px; padding-top: 20px; border-top: 1px solid #d5d8d2; }
+  blockquote { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .check { margin: 0 0 12px; padding: 8px 12px; background: #fff0c9; border-radius: 8px; }
+</style>
+<h1>Reply Desk</h1>
+<p>Grok writes the drafts. You read, change and send them yourself.</p>
+<form>
+  <label for="text">Customer messages, with an empty line between each one</label>
+  <textarea id="text" rows="8" required placeholder="How much is the chocolate cake?&#10;&#10;Do you deliver to Yaba?"></textarea>
+  <button>Write drafts</button>
+</form>
+<p id="status" role="status"></p>
+<main></main>
+<script>
+  const form = document.querySelector('form');
+  const status = document.querySelector('#status');
+  const main = document.querySelector('main');
+  const add = (parent, tag, props) => parent.appendChild(Object.assign(document.createElement(tag), props));
+
+  function show({ message, reply, check }, n) {
+    const card = add(main, 'article', {});
+    add(card, 'blockquote', { textContent: message });
+    for (const note of check) add(card, 'p', { className: 'check', textContent: `Check this: ${note}` });
+    const box = add(card, 'textarea', { value: reply, rows: 4, ariaLabel: `Reply ${n + 1}` });
+    const copy = add(card, 'button', { type: 'button', textContent: 'Approve and copy' });
+    copy.onclick = async () => {
+      if (!box.value.trim()) return box.focus();
+      try { await navigator.clipboard.writeText(box.value); copy.textContent = 'Copied. Paste it to your customer.'; }
+      catch { box.select(); copy.textContent = 'Press Ctrl+C or Cmd+C to copy'; }
+    };
+    box.oninput = () => { copy.textContent = 'Approve and copy'; };
+  }
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    status.textContent = 'Writing drafts…';
+    try {
+      const res = await fetch('/draft', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: form.text.value }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      main.replaceChildren();
+      data.drafts.forEach(show);
+      status.textContent = `${data.drafts.length} ready. Nothing has been sent.`;
+    } catch (error) { status.textContent = error.message; }
+    button.disabled = false;
+  };
+</script>
+</html>
